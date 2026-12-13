@@ -30,7 +30,7 @@
                     <p class="text-xs text-emerald-200">Sabores frescos y tradición</p>
                 </div>
             </div>
-
+            
             <div class="flex items-center space-x-2">
                 <!-- Botón Ver QR -->
                 <button onclick="openQRModal()" class="flex items-center space-x-1 bg-white/15 hover:bg-white/25 px-3 py-2 rounded-lg text-sm transition">
@@ -166,7 +166,7 @@
                 </button>
             </div>
             <p class="text-xs text-stone-500 mb-4">Ingresa las credenciales del dueño para editar la carta de Restaurante Guacamayo.</p>
-
+            
             <form onsubmit="verifyLogin(event)" class="space-y-4">
                 <div>
                     <label class="block text-sm font-medium text-stone-700 mb-1">ID de Usuario</label>
@@ -196,11 +196,11 @@
                 </button>
             </div>
             <p class="text-xs text-stone-500 mb-4">Escanea este código para abrir directamente el menú de <strong>Restaurante Guacamayo</strong>.</p>
-
+            
             <div id="qrcode" class="flex justify-center p-4 bg-white border-2 border-dashed border-emerald-600 rounded-xl mb-4"></div>
-
+            
             <p id="currentUrlText" class="text-[11px] text-stone-400 break-all mb-4"></p>
-
+            
             <button onclick="window.print()" class="w-full bg-amber-500 hover:bg-amber-600 text-stone-950 font-semibold py-2 rounded-lg text-sm transition">
                 Imprimir Código QR
             </button>
@@ -285,12 +285,12 @@
         // Cambiar entre pestaña Platos y Bebestibles
         function switchCategory(category) {
             currentCategory = category;
-            document.getElementById('tab-platos').className = category === 'platos'
-                ? 'pb-3 text-lg tab-active flex items-center space-x-2 transition'
+            document.getElementById('tab-platos').className = category === 'platos' 
+                ? 'pb-3 text-lg tab-active flex items-center space-x-2 transition' 
                 : 'pb-3 text-lg text-stone-500 hover:text-stone-800 flex items-center space-x-2 transition';
-
-            document.getElementById('tab-bebestibles').className = category === 'bebestibles'
-                ? 'pb-3 text-lg tab-active flex items-center space-x-2 transition'
+            
+            document.getElementById('tab-bebestibles').className = category === 'bebestibles' 
+                ? 'pb-3 text-lg tab-active flex items-center space-x-2 transition' 
                 : 'pb-3 text-lg text-stone-500 hover:text-stone-800 flex items-center space-x-2 transition';
 
             renderClientMenu();
@@ -381,7 +381,7 @@
                 reader.readAsDataURL(fileInput.files[0]);
             } else {
                 // Imagen por defecto si no sube foto
-                const fallbackImg = category === 'platos'
+                const fallbackImg = category === 'platos' 
                     ? 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'
                     : 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80';
                 saveProduct(fallbackImg);
