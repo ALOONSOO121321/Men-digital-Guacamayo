@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Restaurante Guacamayo - Carta Digital</title>
+    <!-- Tailwind CSS para diseño moderno y responsivo -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Librería para generar el Código QR dinámicamente -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Iconos Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+        body { font-family: 'Poppins', sans-serif; }
+        .tab-active { border-bottom: 3px solid #ea580c; color: #ea580c; font-weight: 600; }
+    </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO -->
+    <header class="bg-gradient-to-r from-emerald-800 via-teal-700 to-emerald-900 text-white shadow-lg sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-3">
+                <div class="bg-amber-400 text-emerald-950 p-2 rounded-full shadow">
+                    <i data-lucide="utensils" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold tracking-tight">Restaurante Guacamayo</h1>
+                    <p class="text-xs text-emerald-200">Sabores frescos y tradición</p>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-2">
+                <!-- Botón Ver QR -->
+                <button onclick="openQRModal()" class="flex items-center space-x-1 bg-white/15 hover:bg-white/25 px-3 py-2 rounded-lg text-sm transition">
+                    <i data-lucide="qr-code" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Código QR</span>
+                </button>
+                <!-- Botón Acceso Admin / Volver -->
+                <button id="adminToggleBtn" onclick="handleAdminButton()" class="flex items-center space-x-1 bg-amber-500 hover:bg-amber-600 text-stone-950 font-semibold px-3 py-2 rounded-lg text-sm shadow transition">
+                    <i data-lucide="lock" class="w-4 h-4"></i>
+                    <span id="adminBtnText">Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6">
+
+        <!-- ========================================== -->
+        <!-- VISTA 1: MENÚ PARA EL CLIENTE              -->
+        <!-- ========================================== -->
+        <section id="clientView">
+            <!-- Navegación Categorías -->
+            <div class="flex border-b border-stone-200 mb-6 justify-center space-x-8">
+                <button onclick="switchCategory('platos')" id="tab-platos" class="pb-3 text-lg tab-active flex items-center space-x-2 transition">
+                    <i data-lucide="flame" class="w-5 h-5"></i>
+                    <span>Platos</span>
+                </button>
+                <button onclick="switchCategory('bebestibles')" id="tab-bebestibles" class="pb-3 text-lg text-stone-500 hover:text-stone-800 flex items-center space-x-2 transition">
+                    <i data-lucide="cup-soda" class="w-5 h-5"></i>
+                    <span>Bebestibles</span>
+                </button>
+            </div>
+
+            <!-- Grilla de Productos -->
+            <div id="menuGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Los productos se cargan dinámicamente aquí -->
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- VISTA 2: PANEL DE ADMINISTRACIÓN (DUEÑO)   -->
+        <!-- ========================================== -->
+        <section id="adminView" class="hidden space-y-8">
+            <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg flex justify-between items-center">
+                <div>
+                    <h2 class="font-bold text-amber-900 text-lg">Panel de Configuración del Dueño</h2>
+                    <p class="text-sm text-amber-800">Agrega o elimina platos y bebestibles. Los cambios se reflejan en el menú al instante.</p>
+                </div>
+                <button onclick="logoutAdmin()" class="bg-stone-800 text-white px-4 py-2 rounded-lg text-sm hover:bg-stone-700 transition">
+                    Cerrar Sesión
+                </button>
+            </div>
+
+            <!-- Formulario para Agregar Nuevo Ítem -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-stone-200">
+                <h3 class="text-lg font-bold text-stone-800 mb-4 flex items-center space-x-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-emerald-600"></i>
+                    <span>Agregar Nuevo Producto al Menú</span>
+                </h3>
+
+                <form id="addItemForm" onsubmit="addNewItem(event)" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Categoría</label>
+                        <select id="itemCategory" required class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                            <option value="platos">Plato de Comida</option>
+                            <option value="bebestibles">Bebestible</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Nombre del Plato o Bebestible</label>
+                        <input type="text" id="itemName" required placeholder="Ej: Lomo Saltado / Jugo Natural" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Precio / Valor ($)</label>
+                        <input type="number" id="itemPrice" required min="0" step="100" placeholder="Ej: 8500" class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Fotografía (Subir desde dispositivo o URL)</label>
+                        <input type="file" id="itemImageFile" accept="image/*" class="w-full text-sm text-stone-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-stone-700 mb-1">Descripción / Ingredientes</label>
+                        <textarea id="itemDesc" required rows="2" placeholder="Detalla los ingredientes principales o características..." class="w-full border border-stone-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-500 outline-none"></textarea>
+                    </div>
+
+                    <div class="md:col-span-2 flex justify-end">
+                        <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow transition flex items-center space-x-2">
+                            <i data-lucide="save" class="w-4 h-4"></i>
+                            <span>Guardar en el Menú</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Lista de Administración para Eliminar Productos -->
+            <div class="bg-white p-6 rounded-2xl shadow-md border border-stone-200">
+                <h3 class="text-lg font-bold text-stone-800 mb-4">Productos Actuales en Carta</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-stone-200 text-stone-500 text-sm">
+                                <th class="py-3 px-2">Foto</th>
+                                <th class="py-3 px-2">Categoría</th>
+                                <th class="py-3 px-2">Nombre</th>
+                                <th class="py-3 px-2">Valor</th>
+                                <th class="py-3 px-2 text-right">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody id="adminTableBody" class="divide-y divide-stone-100 text-sm">
+                            <!-- Filas generadas dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: LOGIN DE ADMINISTRADOR            -->
+    <!-- ========================================== -->
+    <div id="loginModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-stone-800">Acceso Administrador</h3>
+                <button onclick="closeLoginModal()" class="text-stone-400 hover:text-stone-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-stone-500 mb-4">Ingresa las credenciales del dueño para editar la carta de Restaurante Guacamayo.</p>
+
+            <form onsubmit="verifyLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">ID de Usuario</label>
+                    <input type="text" id="adminIdInput" required placeholder="admin" class="w-full border border-stone-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-stone-700 mb-1">Contraseña</label>
+                    <input type="password" id="adminPassInput" required placeholder="••••••" class="w-full border border-stone-300 rounded-lg px-3 py-2 outline-none focus:ring-2 focus:ring-emerald-600">
+                </div>
+                <p id="loginError" class="text-red-600 text-xs hidden font-medium">ID o contraseña incorrectos.</p>
+                <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2.5 rounded-lg transition">
+                    Ingresar al Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: CÓDIGO QR PARA MESAS              -->
+    <!-- ========================================== -->
+    <div id="qrModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="text-lg font-bold text-stone-800">QR Carta Digital</h3>
+                <button onclick="closeQRModal()" class="text-stone-400 hover:text-stone-600">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-stone-500 mb-4">Escanea este código para abrir directamente el menú de <strong>Restaurante Guacamayo</strong>.</p>
+
+            <div id="qrcode" class="flex justify-center p-4 bg-white border-2 border-dashed border-emerald-600 rounded-xl mb-4"></div>
+
+            <p id="currentUrlText" class="text-[11px] text-stone-400 break-all mb-4"></p>
+
+            <button onclick="window.print()" class="w-full bg-amber-500 hover:bg-amber-600 text-stone-950 font-semibold py-2 rounded-lg text-sm transition">
+                Imprimir Código QR
+            </button>
+        </div>
+    </div>
+
+    <footer class="bg-stone-900 text-stone-400 text-center py-4 text-xs mt-12">
+        <p>© 2026 Restaurante Guacamayo — Todos los derechos reservados.</p>
+    </footer>
+
+    <!-- ========================================== -->
+    <!-- LÓGICA DE LA APLICACIÓN (JAVASCRIPT)       -->
+    <!-- ========================================== -->
+    <script>
+        // CREDENCIALES DEL ADMINISTRADOR (Puedes cambiarlas aquí)
+        const ADMIN_CREDENTIALS = {
+            id: "guacamayo",
+            pass: "admin2026"
+        };
+
+        // DATOS INICIALES DE EJEMPLO
+        const defaultMenu = [
+            {
+                id: 1,
+                category: "platos",
+                name: "Ceviche Tropical Guacamayo",
+                price: 11900,
+                description: "Reineta fresca marinada en limón de pica, mango, cebolla morada, cilantro, ají limo y camote glaseado.",
+                image: "https://images.unsplash.com/photo-1535399831218-d5bd36d1a6b3?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: 2,
+                category: "platos",
+                name: "Lomo Saltado de la Casa",
+                price: 13500,
+                description: "Trozos de filete salteados al wok con cebolla, tomate, salsa de soya artesanal, papas fritas rústicas y arroz.",
+                image: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: 3,
+                category: "platos",
+                name: "Pechuga Grillada con Quínoa",
+                price: 9800,
+                description: "Pechuga de pollo marinada en finas hierbas acompañada de quínoa cremosa al pesto y vegetales asados.",
+                image: "https://images.unsplash.com/photo-1532550907401-a500c9a57435?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: 4,
+                category: "bebestibles",
+                name: "Limonada Menta Jengibre",
+                price: 3800,
+                description: "Jugo natural de limón recién exprimido, hojas de menta fresca, toque de jengibre y hielo frappé.",
+                image: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                id: 5,
+                category: "bebestibles",
+                name: "Jugo Natural de Mango Maracuyá",
+                price: 4200,
+                description: "Pulpa 100% natural de mango maduro y maracuyá tropical, sin preservantes.",
+                image: "https://images.unsplash.com/photo-1621506289937-a8e4df240d0b?auto=format&fit=crop&w=600&q=80"
+            }
+        ];
+
+        // Estado de la aplicación
+        let menuItems = JSON.parse(localStorage.getItem('guacamayo_menu')) || defaultMenu;
+        let currentCategory = 'platos';
+        let isAdminLoggedIn = false;
+
+        // Formatear moneda (Pesos)
+        function formatPrice(value) {
+            return '$' + Number(value).toLocaleString('es-CL');
+        }
+
+        // Guardar en LocalStorage
+        function saveMenu() {
+            localStorage.setItem('guacamayo_menu', JSON.stringify(menuItems));
+            renderClientMenu();
+            renderAdminTable();
+        }
+
+        // Cambiar entre pestaña Platos y Bebestibles
+        function switchCategory(category) {
+            currentCategory = category;
+            document.getElementById('tab-platos').className = category === 'platos'
+                ? 'pb-3 text-lg tab-active flex items-center space-x-2 transition'
+                : 'pb-3 text-lg text-stone-500 hover:text-stone-800 flex items-center space-x-2 transition';
+
+            document.getElementById('tab-bebestibles').className = category === 'bebestibles'
+                ? 'pb-3 text-lg tab-active flex items-center space-x-2 transition'
+                : 'pb-3 text-lg text-stone-500 hover:text-stone-800 flex items-center space-x-2 transition';
+
+            renderClientMenu();
+        }
+
+        // Renderizar tarjetas del menú para clientes
+        function renderClientMenu() {
+            const grid = document.getElementById('menuGrid');
+            const filtered = menuItems.filter(item => item.category === currentCategory);
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `<p class="col-span-full text-center text-stone-400 py-12">No hay productos registrados en esta categoría aún.</p>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(item => `
+                <article class="bg-white rounded-2xl shadow-sm hover:shadow-md transition overflow-hidden border border-stone-200 flex flex-col">
+                    <div class="h-48 w-full bg-stone-200 overflow-hidden relative">
+                        <img src="${item.image}" alt="${item.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=600&q=80'">
+                        <span class="absolute top-3 right-3 bg-emerald-900/90 text-amber-300 font-bold px-3 py-1 rounded-full text-sm shadow">
+                            ${formatPrice(item.price)}
+                        </span>
+                    </div>
+                    <div class="p-5 flex-grow flex flex-col justify-between">
+                        <div>
+                            <h3 class="font-bold text-lg text-stone-900 mb-1">${item.name}</h3>
+                            <p class="text-sm text-stone-600 leading-relaxed">${item.description}</p>
+                        </div>
+                    </div>
+                </article>
+            `).join('');
+        }
+
+        // Renderizar tabla en el panel del dueño
+        function renderAdminTable() {
+            const tbody = document.getElementById('adminTableBody');
+            tbody.innerHTML = menuItems.map(item => `
+                <tr class="hover:bg-stone-50">
+                    <td class="py-3 px-2">
+                        <img src="${item.image}" class="w-12 h-12 rounded-lg object-cover border border-stone-200">
+                    </td>
+                    <td class="py-3 px-2 capitalize">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${item.category === 'platos' ? 'bg-orange-100 text-orange-800' : 'bg-sky-100 text-sky-800'}">
+                            ${item.category}
+                        </span>
+                    </td>
+                    <td class="py-3 px-2 font-semibold text-stone-800">${item.name}</td>
+                    <td class="py-3 px-2 font-medium text-emerald-700">${formatPrice(item.price)}</td>
+                    <td class="py-3 px-2 text-right">
+                        <button onclick="deleteItem(${item.id})" class="text-red-600 hover:bg-red-50 p-2 rounded-lg transition" title="Eliminar producto">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        // Agregar nuevo plato o bebestible (convierte la imagen subida a Base64)
+        function addNewItem(e) {
+            e.preventDefault();
+            const category = document.getElementById('itemCategory').value;
+            const name = document.getElementById('itemName').value.trim();
+            const price = Number(document.getElementById('itemPrice').value);
+            const description = document.getElementById('itemDesc').value.trim();
+            const fileInput = document.getElementById('itemImageFile');
+
+            const saveProduct = (imageData) => {
+                const newItem = {
+                    id: Date.now(),
+                    category,
+                    name,
+                    price,
+                    description,
+                    image: imageData
+                };
+                menuItems.push(newItem);
+                saveMenu();
+                document.getElementById('addItemForm').reset();
+                alert('¡Producto agregado exitosamente al menú!');
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    saveProduct(event.target.result);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                // Imagen por defecto si no sube foto
+                const fallbackImg = category === 'platos'
+                    ? 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=600&q=80'
+                    : 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=600&q=80';
+                saveProduct(fallbackImg);
+            }
+        }
+
+        // Eliminar producto
+        function deleteItem(id) {
+            if (confirm('¿Estás seguro de que deseas quitar este producto del menú?')) {
+                menuItems = menuItems.filter(item => item.id !== id);
+                saveMenu();
+            }
+        }
+
+        // Control de Autenticación Admin
+        function handleAdminButton() {
+            if (isAdminLoggedIn) {
+                // Alternar entre vista cliente y admin si ya inició sesión
+                const adminView = document.getElementById('adminView');
+                const clientView = document.getElementById('clientView');
+                const btnText = document.getElementById('adminBtnText');
+
+                if (adminView.classList.contains('hidden')) {
+                    adminView.classList.remove('hidden');
+                    clientView.classList.add('hidden');
+                    btnText.textContent = 'Ver Menú';
+                } else {
+                    adminView.classList.add('hidden');
+                    clientView.classList.remove('hidden');
+                    btnText.textContent = 'Panel Admin';
+                }
+            } else {
+                document.getElementById('loginModal').classList.remove('hidden');
+                document.getElementById('loginModal').classList.add('flex');
+            }
+        }
+
+        function closeLoginModal() {
+            document.getElementById('loginModal').classList.add('hidden');
+            document.getElementById('loginModal').classList.remove('flex');
+            document.getElementById('loginError').classList.add('hidden');
+        }
+
+        function verifyLogin(e) {
+            e.preventDefault();
+            const idInput = document.getElementById('adminIdInput').value.trim();
+            const passInput = document.getElementById('adminPassInput').value.trim();
+
+            if (idInput === ADMIN_CREDENTIALS.id && passInput === ADMIN_CREDENTIALS.pass) {
+                isAdminLoggedIn = true;
+                closeLoginModal();
+                document.getElementById('clientView').classList.add('hidden');
+                document.getElementById('adminView').classList.remove('hidden');
+                document.getElementById('adminBtnText').textContent = 'Ver Menú';
+                renderAdminTable();
+            } else {
+                document.getElementById('loginError').classList.remove('hidden');
+            }
+        }
+
+        function logoutAdmin() {
+            isAdminLoggedIn = false;
+            document.getElementById('adminView').classList.add('hidden');
+            document.getElementById('clientView').classList.remove('hidden');
+            document.getElementById('adminBtnText').textContent = 'Admin';
+            document.getElementById('adminIdInput').value = '';
+            document.getElementById('adminPassInput').value = '';
+        }
+
+        // Control del Modal QR
+        let qrGenerated = false;
+        function openQRModal() {
+            const modal = document.getElementById('qrModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const currentUrl = window.location.href;
+            document.getElementById('currentUrlText').textContent = currentUrl;
+
+            if (!qrGenerated) {
+                new QRCode(document.getElementById("qrcode"), {
+                    text: currentUrl,
+                    width: 200,
+                    height: 200,
+                    colorDark: "#064e3b",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+                qrGenerated = true;
+            }
+        }
+
+        function closeQRModal() {
+            document.getElementById('qrModal').classList.add('hidden');
+            document.getElementById('qrModal').classList.remove('flex');
+        }
+
+        // Inicializar aplicación
+        window.onload = () => {
+            lucide.createIcons();
+            renderClientMenu();
+        };
+    </script>
+</body>
+</html>
